@@ -355,11 +355,9 @@ internal static class RdpWindow
             r.AdvancedSettings6.RedirectClipboard = On("redirectclipboard", true);
             r.SecuredSettings2.AudioRedirectionMode = _config.RdpAudio switch { "remote" => 1, "off" => 2, _ => 0 };
             try { r.AdvancedSettings8.AudioCaptureRedirectionMode = _config.RdpMicrophone; } catch { }
-            // the desktop's own certificate is self-signed: "authentication level 2" stopped every first
-            // connect at "the identity of the remote computer cannot be verified" (a box that could sit
-            // behind this window). The way in is the MOAVI gateway (RD Gateway / Warpgate, its certificate
-            // checked, a token for this one desktop), so the desktop's certificate is not asked about
-            r.AdvancedSettings5.AuthenticationLevel = 0;
+            // as the .rdp says (2: warn). 0 ("connect without warning") made the connect fail with
+            // "authentication is not enabled for the remote computer" (0x0) through the gateway
+            r.AdvancedSettings5.AuthenticationLevel = int.TryParse(S("authentication level", "2"), out var auth) ? auth : 2;
             r.AdvancedSettings.Compress = 1;
             r.AdvancedSettings2.BitmapPeristence = 1;
             r.AdvancedSettings2.DisplayConnectionBar = false;   // the control's own full screen is not used
