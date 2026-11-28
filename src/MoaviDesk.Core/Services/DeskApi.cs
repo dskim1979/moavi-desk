@@ -119,6 +119,8 @@ internal sealed class RdpCertInfo
     public string Host { get; set; } = "";
     public int Port { get; set; } = 3389;
     public string Sha1 { get; set; } = "";
+    /// <summary>What Windows keeps for "don't ask me again" (CertHash): the SHA-256 of the certificate.</summary>
+    public string Sha256 { get; set; } = "";
 }
 
 /// <summary>GET /api/vlab/me/ssh-config: researcher native SSH through Warpgate. Each entry is one
