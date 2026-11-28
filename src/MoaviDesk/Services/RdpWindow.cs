@@ -614,6 +614,20 @@ internal sealed class WindowsRdp : IRdpClient
 {
     public IEarlyRdp? Start(string title, bool fullScreen) => RdpLauncher.Start(title, fullScreen);
 
+    /// <summary>Where Remote Desktop keeps the certificates the user said not to ask about again
+    /// (HKCU\Software\Microsoft\Terminal Server Client\Servers\&lt;server&gt;, CertHash = the SHA-1).
+    /// The engine read the desktop's certificate in the desktop itself; a different one still warns.</summary>
+    public void Trust(string host, int port, string sha1)
+    {
+        if (host.IndexOfAny(['\\', '/']) >= 0 || sha1.Length != 40) { return; }
+        var hash = Convert.FromHexString(sha1);
+        foreach (var name in port is 3389 or 0 ? new[] { host } : new[] { host, $"{host}:{port}" })
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey($@"Software\Microsoft\Terminal Server Client\Servers\{name}");
+            key.SetValue("CertHash", hash, Microsoft.Win32.RegistryValueKind.Binary);
+        }
+    }
+
     public Task<(string Error, RemoteSession? Session)> OpenAsync(string rdp, string title, bool fullScreen, string? password, DevicePolicy allowed)
     {
         var (embedded, error, process) = RdpLauncher.Open(rdp, title, fullScreen, password);

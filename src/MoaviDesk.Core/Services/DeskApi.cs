@@ -109,6 +109,16 @@ internal sealed class ConnectInfo
     /// <summary>"warpgate" when the .rdp goes through the Warpgate bastion (single-use ticket as the
     /// user name, no password); null for the direct / RD Gateway file.</summary>
     public string? Via { get; set; }
+    /// <summary>The desktop's own RDP certificate (the engine reads it in the desktop): remembered before
+    /// the connect, so Windows does not stop at "the identity of the remote computer cannot be verified".</summary>
+    [JsonPropertyName("rdp_cert")] public RdpCertInfo? RdpCert { get; set; }
+}
+
+internal sealed class RdpCertInfo
+{
+    public string Host { get; set; } = "";
+    public int Port { get; set; } = 3389;
+    public string Sha1 { get; set; } = "";
 }
 
 /// <summary>GET /api/vlab/me/ssh-config: researcher native SSH through Warpgate. Each entry is one
