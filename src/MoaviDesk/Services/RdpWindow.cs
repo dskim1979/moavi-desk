@@ -615,12 +615,13 @@ internal sealed class WindowsRdp : IRdpClient
     public IEarlyRdp? Start(string title, bool fullScreen) => RdpLauncher.Start(title, fullScreen);
 
     /// <summary>Where Remote Desktop keeps the certificates the user said not to ask about again
-    /// (HKCU\Software\Microsoft\Terminal Server Client\Servers\&lt;server&gt;, CertHash = the SHA-1).
-    /// The engine read the desktop's certificate in the desktop itself; a different one still warns.</summary>
-    public void Trust(string host, int port, string sha1)
+    /// (HKCU\Software\Microsoft\Terminal Server Client\Servers\&lt;server&gt;, CertHash = the certificate's
+    /// SHA-256, 32 bytes). The engine read the desktop's certificate in the desktop itself; a different one
+    /// still warns.</summary>
+    public void Trust(string host, int port, string sha256)
     {
-        if (host.IndexOfAny(['\\', '/']) >= 0 || sha1.Length != 40) { return; }
-        var hash = Convert.FromHexString(sha1);
+        if (host.IndexOfAny(['\\', '/']) >= 0 || sha256.Length != 64) { return; }
+        var hash = Convert.FromHexString(sha256);
         foreach (var name in port is 3389 or 0 ? new[] { host } : new[] { host, $"{host}:{port}" })
         {
             using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey($@"Software\Microsoft\Terminal Server Client\Servers\{name}");

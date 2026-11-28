@@ -61,9 +61,9 @@ internal interface IRdpClient
     /// allowed: what the pool lets this connection share (the 장치 menu can switch only these during the session).</summary>
     Task<(string Error, RemoteSession? Session)> OpenAsync(string rdp, string title, bool fullScreen, string? password, DevicePolicy allowed);
 
-    /// <summary>Remember the desktop's certificate (SHA-1 hex) for host:port before the connect, the way
-    /// "don't ask me again" does. Platforms without such a store do nothing.</summary>
-    void Trust(string host, int port, string sha1) { }
+    /// <summary>Remember the desktop's certificate for host:port before the connect, the way "don't ask me
+    /// again" does (sha256: hex of the whole certificate). Platforms without such a store do nothing.</summary>
+    void Trust(string host, int port, string sha256) { }
 }
 
 /// <summary>What the pool lets a connection share - read from the engine's .rdp before the user's choice.</summary>
