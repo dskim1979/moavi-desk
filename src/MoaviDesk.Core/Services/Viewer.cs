@@ -49,6 +49,10 @@ internal static class Viewer
             if (!fullScreen) { c.Rdp = c.Rdp.Replace("screen mode id:i:2", "screen mode id:i:1", StringComparison.Ordinal); }
             var allowed = DevicePolicy.Of(c.Rdp);
             if (devices is not null) { c.Rdp = WithDevices(c.Rdp, devices); }
+            if (c.RdpCert is { Host.Length: > 0, Sha1.Length: 40 } cert)
+            {
+                try { rdp.Trust(cert.Host, cert.Port, cert.Sha1); } catch { /* the warning then asks, as before */ }
+            }
             if (early is not null)
             {
                 try { early.Deliver(c.Rdp, SignInPassword(api, c)); return (string.Empty, early.Session); }
