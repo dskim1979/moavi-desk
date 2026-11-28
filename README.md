@@ -7,7 +7,8 @@
 MOAVI Desk 사용자가 설치해 쓰는 Windows 클라이언트입니다. 브라우저 없이 내 데스크톱을 **프로그램 안의 원격 창**으로
 엽니다(RDP 우선, SPICE · VNC도 가능). (주)매커스시스템즈 MOAVI Desk 서버에 붙습니다.
 
-최신 버전: [v1.1.2](https://github.com/dskim1979/moavi-desk/releases/latest) — 설치 파일(MSI)과 실행 파일(exe)이 릴리스에 있습니다.
+최신 버전: [v1.1.8](https://github.com/dskim1979/moavi-desk/releases/latest) — 한 릴리스에 Windows 설치 파일(MSI) · 실행 파일(exe),
+macOS(`.dmg`, Apple 칩 · Intel), Android(APK)가 함께 있습니다. macOS · Android는 [docs/macos-android.md](docs/macos-android.md).
 
 ![내 데스크톱](docs/main.png)
 
@@ -39,6 +40,10 @@ MOAVI Desk 사용자가 설치해 쓰는 Windows 클라이언트입니다. 브�
   - 위쪽 막대: **장치**(드라이브 · USB · 플러그 앤 플레이 장치를 접속 중에 켜고 끄기, 프린터 · 클립보드 상태),
     Ctrl+Alt+Del, 전체 화면, 연결 끊기.
   - 풀이 "장치 연결 방식"이면 MOAVI 서버의 RD 게이트웨이를 거칩니다. 게이트웨이 토큰도 창 안에서 처리합니다.
+  - **처음 접속에도 인증서 경고가 없습니다.** 서버가 데스크톱 안에서 RDP 인증서를 읽어 그 SHA-256을 접속 응답에 넣고,
+    클라이언트가 접속 직전에 Windows가 "이 컴퓨터에 대한 연결을 다시 묻지 않음"으로 저장하는 자리
+    (`HKCU\Software\Microsoft\Terminal Server Client\Servers\<주소>\CertHash`)에 넣어 둡니다. 인증서 검사를 끄는 것이 아니라서,
+    데스크톱 인증서가 바뀌면 경고가 다시 뜹니다(1.1.8부터, 서버 엔진도 같이 업데이트).
   - RDP 서버가 없는 Linux 데스크톱(엔진이 `NO_RDP`)이나 주소가 아직 없으면 다음 방식(SPICE)으로 엽니다.
 - **Windows 자동 로그인**: 풀이 자동 로그인을 쓰면 Windows 로그인 화면 없이 바로 바탕 화면으로 들어갑니다.
   데스크톱을 고르는 순간 로그인을 미리 준비해 접속이 빨라집니다.
@@ -161,8 +166,8 @@ powershell -ExecutionPolicy Bypass -File installer/build.ps1 -VirtViewerMsi virt
 
 - `.github/workflows/ci.yml`: main에 push/PR 하면 Windows에서 빌드하고 `moavi-desk.exe`와 MSI(virt-viewer 없음)를
   아티팩트로 올립니다.
-- `.github/workflows/release.yml`: `v*` 태그(예: `v1.1.2`)를 push 하면 virt-viewer MSI를 받아 넣은 MSI와 exe를 만들어
-  GitHub 릴리스에 붙입니다. 다른 곳(WinGet, AUR 등)에는 올리지 않습니다. `VIRT_VIEWER_SHA256`은 아직 비어 있어
+- `.github/workflows/release.yml`: `v*` 태그(예: `v1.1.8`)를 push 하면 virt-viewer MSI를 받아 넣은 MSI와 exe,
+  macOS `.dmg`(arm64 · x64), Android APK를 만들어 OS별 설치 방법과 함께 한 GitHub 릴리스에 붙입니다. 다른 곳(WinGet, AUR 등)에는 올리지 않습니다. `VIRT_VIEWER_SHA256`은 아직 비어 있어
   받은 파일의 해시만 출력합니다. 첫 릴리스 때 확인한 해시로 고정하세요.
 
 ### 코드 서명 (아직 없음)
