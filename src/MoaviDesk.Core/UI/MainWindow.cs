@@ -126,11 +126,19 @@ internal static class MainWindow
         var btnRefresh = UiHelper.IconButton(AppIcons.Refresh, "Refresh", foregroundColor: Soft);
 
         var userMenu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        // the signed-in user, as the web portal shows it: initials in the accent colour, the name in a box
+        var initials = api.Username.Length == 0 ? "?"
+            : char.IsAsciiLetter(api.Username[0]) ? new string(api.Username.Where(char.IsLetterOrDigit).Take(2).ToArray()).ToUpperInvariant()
+            : api.Username[..1];
         var userButton = new Button
         {
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(6, 4),
+            Background = B(Color.FromArgb(0x1A, Accent.R, Accent.G, Accent.B)),
+            BorderBrush = B(Color.FromArgb(0x55, Accent.R, Accent.G, Accent.B)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(18),
+            Padding = new Thickness(4, 3, 10, 3),
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
             Flyout = userMenu,
             Content = new StackPanel
             {
@@ -140,27 +148,27 @@ internal static class MainWindow
                 {
                     new Border
                     {
-                        Width = 26,
-                        Height = 26,
-                        CornerRadius = new CornerRadius(4),
-                        Background = B(Raised),
-                        BorderBrush = B(Hair),
-                        BorderThickness = new Thickness(1),
+                        Width = 28,
+                        Height = 28,
+                        CornerRadius = new CornerRadius(14),
+                        Background = B(Accent),
                         Child = new TextBlock
                         {
-                            Text = api.Username.Length > 0 ? api.Username[..1].ToUpperInvariant() : "?",
-                            FontSize = 12,
-                            FontWeight = FontWeight.SemiBold,
-                            Foreground = B(Ink),
+                            Text = initials,
+                            FontSize = 11.5,
+                            FontWeight = FontWeight.Bold,
+                            Foreground = Brushes.White,
                             HorizontalAlignment = HorizontalAlignment.Center,
                             VerticalAlignment = VerticalAlignment.Center
                         }
                     },
-                    new TextBlock { Text = api.Username, FontSize = 13, Foreground = B(Ink), VerticalAlignment = VerticalAlignment.Center },
-                    new PathIcon { Data = Geometry.Parse("M7,10L12,15L17,10H7Z"), Width = 10, Height = 10, Foreground = B(Subtle) }
+                    new TextBlock { Text = api.Username, FontSize = 13.5, FontWeight = FontWeight.SemiBold, Foreground = B(Ink),
+                                    VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis },
+                    new PathIcon { Data = Geometry.Parse("M7,10L12,15L17,10H7Z"), Width = 10, Height = 10, Foreground = B(Accent) }
                 }
             }
         };
+        ToolTip.SetTip(userButton, api.Username);
 
         var appBar = new Border
         {
