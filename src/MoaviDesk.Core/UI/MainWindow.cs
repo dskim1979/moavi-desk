@@ -58,6 +58,21 @@ internal static class MainWindow
         var shots = new Dictionary<string, (Bitmap? Image, bool Off)>();
         string? selectedId = null;
         string? armedFor = null;   // the desktop whose sign-in was armed ahead: once per pick, not on every refresh
+        var armedAt = DateTime.MinValue;
+        // the engine's sign-in certificate lives 5 minutes: after that a connect arms it itself (seconds)
+        var armedFresh = TimeSpan.FromMinutes(3.5);
+        // 자동 로그인 ahead of the connect: when a desktop is picked, and again when the user comes back to
+        // this window (or reaches for 접속) after the last one ran out - never on a timer, so 200 users
+        // idling with a desktop picked do not keep the guests busy
+        void ArmAhead(DeskInfo? d, bool returning)
+        {
+            if (d is null || !(d.State is "running" or "ready") || d.Policy?.DesktopSso != true
+                || !d.Protocols.Contains("rdp", StringComparer.OrdinalIgnoreCase)) { return; }
+            if (armedFor == d.Id && (!returning || DateTime.UtcNow - armedAt < armedFresh)) { return; }
+            armedFor = d.Id;
+            armedAt = DateTime.UtcNow;
+            _ = api.ArmSignInAsync(d.Id);
+        }
         var leases = new List<LeaseInfo>();
         var banners = new List<BannerInfo>();
         DateTime? refreshedAt = null;
@@ -444,14 +459,7 @@ internal static class MainWindow
             }
             var (stateText, stateColor) = State(d);
             // 자동 로그인: arm it while the user looks at the desktop, so the connect only checks it
-            if (Running(d) && d.Policy?.DesktopSso == true && d.Protocols.Contains("rdp", StringComparer.OrdinalIgnoreCase)
-                && armedFor != d.Id)
-            {
-                // once when it is picked (200 users idling with a desktop picked must not keep the guests busy);
-                // a connect much later arms it itself
-                armedFor = d.Id;
-                _ = api.ArmSignInAsync(d.Id);
-            }
+            ArmAhead(d, returning: false);
 
             // the screen, larger
             if (shots.TryGetValue(d.Id, out var shot) && shot.Image is not null)
@@ -831,6 +839,8 @@ internal static class MainWindow
                 finally { early?.Cancel(); btnConnect.IsEnabled = true; }
             }
             btnConnect.Click += async (_, _) => await Connect();
+            // the pointer on 접속: a second or two before the click, enough for a run-out sign-in to be ready
+            btnConnect.PointerEntered += (_, _) => ArmAhead(all.FirstOrDefault(x => x.Id == selectedId), returning: true);
             if (canOpen) { connectors[d.Id] = Connect; }
 
             // the split part picks the protocol for this connection
@@ -1088,6 +1098,12 @@ internal static class MainWindow
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         timer.Tick += async (_, _) => await Load();
         window.Opened += async (_, _) => { await Load(); timer.Start(); };
+        if (window.Window is { } w)
+        {
+            // back to MOAVI Desk after a while (another window, a closed remote session): the picked desktop's
+            // sign-in is made ready again if the last one ran out
+            w.Activated += (_, _) => ArmAhead(all.FirstOrDefault(x => x.Id == selectedId), returning: true);
+        }
         window.Closing += async (_, e) =>
         {
             if (signedOut) { return; }
