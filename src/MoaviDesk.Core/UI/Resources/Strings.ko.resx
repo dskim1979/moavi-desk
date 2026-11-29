@@ -92,6 +92,21 @@
   <data name="MoaviUpdateAvailable" xml:space="preserve"><value>MOAVI Desk {0}이(가) 나왔습니다.</value></data>
   <data name="MoaviUpdateRequired" xml:space="preserve"><value>이 서버는 MOAVI Desk {0} 이상이 필요합니다. 업데이트하세요.</value></data>
   <data name="MoaviDownload" xml:space="preserve"><value>다운로드</value></data>
+  <data name="MoaviUpdateTitle" xml:space="preserve"><value>MOAVI Desk {0} 업데이트</value></data>
+  <data name="MoaviUpdateCurrent" xml:space="preserve"><value>지금 버전 {0}</value></data>
+  <data name="MoaviUpdateNoNotes" xml:space="preserve"><value>바뀐 내용이 적혀 있지 않습니다.</value></data>
+  <data name="MoaviUpdateInstall" xml:space="preserve"><value>받아서 설치</value></data>
+  <data name="MoaviUpdateLater" xml:space="preserve"><value>나중에</value></data>
+  <data name="MoaviUpdateClose" xml:space="preserve"><value>닫기</value></data>
+  <data name="MoaviUpdateDownloading" xml:space="preserve"><value>내려받는 중… {0}%</value></data>
+  <data name="MoaviUpdateReady" xml:space="preserve"><value>내려받았습니다.</value></data>
+  <data name="MoaviUpdateConfirm" xml:space="preserve"><value>설치를 시작합니다. MOAVI Desk가 닫히고, 열린 데스크톱 연결도 끊깁니다. 계속할까요?</value></data>
+  <data name="MoaviUpdateFailed" xml:space="preserve"><value>업데이트하지 못했습니다: {0}</value></data>
+  <data name="MoaviUpdateChanges" xml:space="preserve"><value>바뀐 내용</value></data>
+  <data name="MoaviUpdateSize" xml:space="preserve"><value>받은 크기가 다릅니다 ({0} / {1} 바이트).</value></data>
+  <data name="MoaviUpdateView" xml:space="preserve"><value>바뀐 내용 · 설치</value></data>
+  <data name="MoaviUpdateCheck" xml:space="preserve"><value>업데이트 확인</value></data>
+  <data name="MoaviUpdateNone" xml:space="preserve"><value>최신 버전({0})입니다.</value></data>
   <data name="MoaviKioskNoSession" xml:space="preserve"><value>지금 이 실습실에는 진행 중인 수업이 없습니다.</value></data>
   <data name="MoaviKioskFull" xml:space="preserve"><value>이 수업의 데스크톱이 모두 사용 중입니다.</value></data>
   <data name="MoaviKioskBadKey" xml:space="preserve"><value>이 PC의 단말 키가 올바르지 않습니다. 관리자에게 문의하세요.</value></data>

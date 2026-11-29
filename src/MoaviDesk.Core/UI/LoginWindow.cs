@@ -44,6 +44,10 @@ internal static class LoginWindow
 
         // whether the configured server answers (it is never shown here)
         var probing = false;
+        // the update check before sign-in (CheckUpdate)
+        string? updateCheckedFor = null;
+        string? updateNote = null;
+        var updateRequired = false;
         var statusDot = new Ellipse { Width = 9, Height = 9, Fill = B(Muted), VerticalAlignment = VerticalAlignment.Center };
         var statusText = new TextBlock { Foreground = B(Muted), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         var statusRow = new Border
@@ -267,6 +271,29 @@ internal static class LoginWindow
             await Probe();
         };
 
+        // before sign-in: a newer MOAVI Desk for this OS, and a version below the server's minimum is told
+        // to update at once (UI/Updater) - once per server address
+        async Task CheckUpdate()
+        {
+            if (updateCheckedFor == config.ServerUrl) { return; }
+            updateCheckedFor = config.ServerUrl;
+            updateNote = null;
+            updateRequired = false;
+            using var probeApi = new DeskApi(config.ServerUrl, config.IgnoreCertificateErrors, config.ServerCertSha256);
+            var u = await probeApi.ClientUpdateAsync();
+            if (u is null) { return; }
+            updateRequired = u.Required == true || (u.MinVersion is { Length: > 0 } m && IsOlder(DeskApi.AppVersion, m));
+            if (updateRequired)
+            {
+                updateNote = string.Format(L("MoaviUpdateRequired"), u.MinVersion);
+                if (!config.Kiosk) { await Updater.ShowAsync(window, u, required: true); }
+            }
+            else if (u.LatestVersion is { Length: > 0 } v && IsOlder(DeskApi.AppVersion, v))
+            {
+                updateNote = string.Format(L("MoaviUpdateAvailable"), v);
+            }
+        }
+
         async Task Probe()
         {
             if (probing) { return; }
@@ -286,6 +313,8 @@ internal static class LoginWindow
                                                           certSha256: config.ServerCertSha256);
                 statusDot.Fill = B(ok ? Ok : Danger);
                 statusText.Text = L(ok ? "MoaviServerOnline" : "MoaviServerOffline");
+                if (ok) { await CheckUpdate(); }
+                if (ok && updateNote is not null) { statusDot.Fill = B(updateRequired ? Warn : Ok); statusText.Text += " · " + updateNote; }
             }
             finally { probing = false; }
         }
@@ -364,8 +393,8 @@ internal static class LoginWindow
                 if (clientConfig?.MinVersion is { Length: > 0 } min && IsOlder(DeskApi.AppVersion, min))
                 {
                     Fail(string.Format(L("MoaviUpdateRequired"), min));
-                    if (clientConfig.DownloadUrl is { Length: > 0 } url) { OpenUrl(url); }
                     await api.LogoutAsync();
+                    await Updater.ShowAsync(window, clientConfig, required: true);
                     api.Dispose();
                     return;
                 }
