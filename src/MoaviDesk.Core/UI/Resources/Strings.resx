@@ -112,6 +112,21 @@
   <data name="MoaviUpdateAvailable" xml:space="preserve"><value>MOAVI Desk {0} is available.</value></data>
   <data name="MoaviUpdateRequired" xml:space="preserve"><value>This server needs MOAVI Desk {0} or later. Please update.</value></data>
   <data name="MoaviDownload" xml:space="preserve"><value>Download</value></data>
+  <data name="MoaviUpdateTitle" xml:space="preserve"><value>MOAVI Desk {0} update</value></data>
+  <data name="MoaviUpdateCurrent" xml:space="preserve"><value>You have {0}</value></data>
+  <data name="MoaviUpdateNoNotes" xml:space="preserve"><value>No release notes.</value></data>
+  <data name="MoaviUpdateInstall" xml:space="preserve"><value>Download and install</value></data>
+  <data name="MoaviUpdateLater" xml:space="preserve"><value>Later</value></data>
+  <data name="MoaviUpdateClose" xml:space="preserve"><value>Close</value></data>
+  <data name="MoaviUpdateDownloading" xml:space="preserve"><value>Downloading… {0}%</value></data>
+  <data name="MoaviUpdateReady" xml:space="preserve"><value>Downloaded.</value></data>
+  <data name="MoaviUpdateConfirm" xml:space="preserve"><value>The installer starts now. MOAVI Desk closes and open desktop connections end. Continue?</value></data>
+  <data name="MoaviUpdateFailed" xml:space="preserve"><value>Could not update: {0}</value></data>
+  <data name="MoaviUpdateChanges" xml:space="preserve"><value>What's new</value></data>
+  <data name="MoaviUpdateSize" xml:space="preserve"><value>The download has the wrong size ({0} of {1} bytes).</value></data>
+  <data name="MoaviUpdateView" xml:space="preserve"><value>What's new · Install</value></data>
+  <data name="MoaviUpdateCheck" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="MoaviUpdateNone" xml:space="preserve"><value>You have the newest version ({0}).</value></data>
   <data name="MoaviKioskNoSession" xml:space="preserve"><value>No class is running in this room now.</value></data>
   <data name="MoaviKioskFull" xml:space="preserve"><value>Every desktop of this class is taken.</value></data>
   <data name="MoaviKioskBadKey" xml:space="preserve"><value>The terminal key of this PC is not valid. Ask your administrator.</value></data>

@@ -83,13 +83,20 @@ internal static class MainWindow
         // --- info bar (Windows-style): one line, closable ----------------------------------------
         var infoText = new TextBlock { Foreground = B(Ink), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         var infoClose = UiHelper.IconButton(AppIcons.Close, null, size: 12, foregroundColor: Subtle);
+        // a newer MOAVI Desk: its notes and install (UI/Updater) from the bar
+        var updateButton = new Button
+        {
+            Content = L("MoaviUpdateView"), FontSize = 12.5, FontWeight = FontWeight.SemiBold, Padding = new Thickness(12, 4),
+            Background = B(Accent), Foreground = B(OnAccent), CornerRadius = new CornerRadius(6),
+            Margin = new Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, IsVisible = false
+        };
         var infoBar = new Border
         {
             BorderThickness = new Thickness(0, 0, 0, 1),
             BorderBrush = B(Hair),
             Padding = new Thickness(20, 8, 12, 8),
             IsVisible = false,
-            Child = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { infoText, Col(infoClose, 1) } }
+            Child = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), Children = { infoText, Col(updateButton, 1), Col(infoClose, 2) } }
         };
         // a closed notice stays closed for this sign-in
         var dismissed = new HashSet<string>();
@@ -103,14 +110,38 @@ internal static class MainWindow
         {
             infoText.Text = text ?? "";
             shownBanner = null;
+            updateButton.IsVisible = false;
             var c = tone ?? Accent;
             infoBar.Background = B(Color.FromArgb(0xF2, (byte)(255 - ((255 - c.R) / 8)), (byte)(255 - ((255 - c.G) / 8)), (byte)(255 - ((255 - c.B) / 8))));
             infoBar.IsVisible = !string.IsNullOrEmpty(text);
         }
-        var updateText = clientConfig?.LatestVersion is { Length: > 0 } latest && LoginWindow.IsOlder(DeskApi.AppVersion, latest)
-                            ? string.Format(L("MoaviUpdateAvailable"), latest)
-                            : null;
-        Notice(notice ?? updateText, notice is null ? Accent : Warn);
+        var offer = clientConfig;
+        static bool Newer(ClientConfig? c) => c?.LatestVersion is { Length: > 0 } latest && LoginWindow.IsOlder(DeskApi.AppVersion, latest);
+        void ShowUpdate(ClientConfig c)
+        {
+            offer = c;
+            Notice(string.Format(L("MoaviUpdateAvailable"), c.LatestVersion), Accent);
+            updateButton.IsVisible = true;
+        }
+        updateButton.Click += async (_, _) => { if (offer is not null) { await Updater.ShowAsync(window, offer, required: false); } };
+        if (notice is not null) { Notice(notice, Warn); }
+        else if (Newer(clientConfig)) { ShowUpdate(clientConfig!); }
+        // the server is asked again every 6 hours (a release while MOAVI Desk stays open)
+        string? toldFor = Newer(clientConfig) ? clientConfig!.LatestVersion : null;
+        var updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+        updateTimer.Tick += async (_, _) =>
+        {
+            var c = await api.ClientConfigAsync();
+            if (c is null) { return; }
+            offer = c;
+            if (Newer(c) && c.LatestVersion != toldFor && !infoBar.IsVisible)
+            {
+                toldFor = c.LatestVersion;
+                ShowUpdate(c);
+            }
+        };
+        updateTimer.Start();
+        window.Closed += (_, _) => updateTimer.Stop();
 
         // --- app bar -------------------------------------------------------------------------------
         var hostText = new TextBlock { Text = api.BaseUri.Host, FontSize = 12, Foreground = B(Subtle), VerticalAlignment = VerticalAlignment.Center };
@@ -1083,10 +1114,13 @@ internal static class MainWindow
         });
         MenuAdd(L("TilePortal"), () => { OpenUrl(api.BaseUri.ToString()); return Task.CompletedTask; });
         MenuAdd(L("TileSupport"), () => { OpenUrl(supportUrl); return Task.CompletedTask; });
-        if (updateText is not null && clientConfig?.DownloadUrl is { Length: > 0 } dl)
+        MenuAdd(L("MoaviUpdateCheck"), async () =>
         {
-            MenuAdd(L("MoaviDownload"), () => { OpenUrl(dl); return Task.CompletedTask; });
-        }
+            var c = await api.ClientConfigAsync() ?? offer;
+            if (c is not null) { offer = c; }
+            if (Newer(c)) { await Updater.ShowAsync(window, c!, required: false); }
+            else { await DialogHelper.MessageAsync(window, string.Format(L("MoaviUpdateNone"), DeskApi.AppVersion)); }
+        });
         userMenu.Items.Add(new Separator());
         MenuAdd(L("MoaviSignOut"), async () =>
         {

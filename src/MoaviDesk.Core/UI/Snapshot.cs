@@ -101,11 +101,23 @@ internal static class Snapshot
             main.Window.GetLogicalDescendants().OfType<DockPanel>().First(p => p.Name == "DetailSheet").IsVisible = true;
             await Task.Delay(600);
             Save(main, System.IO.Path.Combine(dir, "main-phone-detail.png"));
+            // the update dialog (UI/Updater) with a sample release
+            _ = Updater.ShowAsync(main, new Services.ClientConfig
+            {
+                LatestVersion = "1.1.11", MinVersion = "1.1.8",
+                Notes = NotesSample,
+                Download = new() { Slot = "windows", Name = "MOAVI-Desk-1.1.11-x64.msi", Url = "https://example.invalid/MOAVI-Desk-1.1.11-x64.msi", Size = 121_610_673 },
+            }, required: false);
+            await Task.Delay(1000);
+            if (Updater.Shown is { } shown) { Save(shown, System.IO.Path.Combine(dir, "update.png")); }
             lifetime.Shutdown();
         };
         lifetime.MainWindow = login.Window;
         return true;
     }
+
+    // one line: a line starting with # here would read as a preprocessor directive in Release builds
+    private const string NotesSample = "## 새 기능\n- 새 버전 알림에서 바뀐 내용 보기 · 설치\n- 최소 버전보다 낮으면 로그인 전에 업데이트 안내\n\n## 고침\n- macOS: 창을 다시 열 때 데스크톱 목록이 비던 문제";
 
     private static void Save(Page p, string path)
     {

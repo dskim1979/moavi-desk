@@ -154,6 +154,21 @@ internal sealed class ClientConfig
     [JsonPropertyName("min_version")] public string? MinVersion { get; set; }
     [JsonPropertyName("protocol")] public string Protocol { get; set; } = "spice";
     [JsonPropertyName("support_url")] public string? SupportUrl { get; set; }
+    // the release on offer for this OS (engine 1.4.1+: pegaprox/api/vlab_updates.py)
+    [JsonPropertyName("notes")] public string? Notes { get; set; }
+    [JsonPropertyName("release_url")] public string? ReleaseUrl { get; set; }
+    [JsonPropertyName("download")] public ClientDownload? Download { get; set; }
+    [JsonPropertyName("update_available")] public bool? UpdateAvailable { get; set; }
+    [JsonPropertyName("required")] public bool? Required { get; set; }
+}
+
+/// <summary>The installer for this OS: MSI, dmg or APK.</summary>
+internal sealed class ClientDownload
+{
+    [JsonPropertyName("slot")] public string Slot { get; set; } = "";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("url")] public string Url { get; set; } = "";
+    [JsonPropertyName("size")] public long Size { get; set; }
 }
 
 /// <summary>The engine's answer to an enrolling PC (enroll and enroll/status).</summary>
@@ -442,8 +457,25 @@ internal sealed class DeskApi : IDisposable
     {
         try
         {
-            var d = await SendAsync(HttpMethod.Get, $"api/vlab/client/config?version={Uri.EscapeDataString(AppVersion)}");
+            var d = await SendAsync(HttpMethod.Get, $"api/vlab/client/config?{UpdateQuery}");
             return d.Deserialize<ClientConfig>(Json);
+        }
+        catch { return null; }
+    }
+
+    private static string UpdateQuery
+        => $"version={Uri.EscapeDataString(AppVersion)}&os={MoaviDesk.UI.Updater.OsName}&arch={MoaviDesk.UI.Updater.Arch}";
+
+    /// <summary>
+    /// Before sign-in: the release on offer for this OS and whether this version is below the server's
+    /// minimum (GET /api/vlab/client/update, public). Null when the engine predates it or is not reached.
+    /// </summary>
+    public async Task<ClientConfig?> ClientUpdateAsync()
+    {
+        try
+        {
+            var d = await SendAsync(HttpMethod.Get, $"api/vlab/client/update?{UpdateQuery}");
+            return d.ValueKind == JsonValueKind.Object ? d.Deserialize<ClientConfig>(Json) : null;
         }
         catch { return null; }
     }
