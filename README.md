@@ -7,7 +7,7 @@
 MOAVI Desk 사용자가 설치해 쓰는 Windows 클라이언트입니다. 브라우저 없이 내 데스크톱을 **프로그램 안의 원격 창**으로
 엽니다(RDP 우선, SPICE · VNC도 가능). (주)매커스시스템즈 MOAVI Desk 서버에 붙습니다.
 
-최신 버전: [v1.1.10](https://github.com/dskim1979/moavi-desk/releases/latest) — 한 릴리스에 Windows 설치 파일(MSI) · 실행 파일(exe),
+최신 버전: [v1.1.11](https://github.com/dskim1979/moavi-desk/releases/latest) — 한 릴리스에 Windows 설치 파일(MSI) · 실행 파일(exe),
 macOS(`.dmg`, Apple 칩 · Intel), Android(APK)가 함께 있습니다. macOS · Android는 [docs/macos-android.md](docs/macos-android.md).
 
 ![내 데스크톱](docs/main.png)
