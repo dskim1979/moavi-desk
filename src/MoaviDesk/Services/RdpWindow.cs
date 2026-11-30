@@ -225,6 +225,7 @@ internal static class RdpWindow
         private dynamic? _rdp;
         private bool _wasConnected;
         private bool _closing;
+        private GatewayTls.Trust? _trustRefused;            // the gateway's certificate not trusted before connecting: why
         private int _discReason;                            // OnDisconnected's code (0: none seen)
         private WF.AxHost.ConnectionPointCookie? _events;
         private readonly WF.Label _code;                    // the codes, small, after the message
@@ -349,6 +350,7 @@ internal static class RdpWindow
             {
                 var line = await _passwordLine;
                 _password = string.IsNullOrEmpty(line) ? null : line;
+                await TrustGatewayFirst();
                 Configure(); _rdp!.Connect(); _watch.Start();
             }
             catch (Exception ex) { Fail(ex.Message); }
@@ -492,14 +494,36 @@ internal static class RdpWindow
                 if (_closing) { return; }
                 message = probe switch
                 {
+                    GatewayTls.Result.Untrusted when _trustRefused is { } refused and not GatewayTls.Trust.Declined => GatewayTls.Why(refused),
                     GatewayTls.Result.Untrusted => L("RdpWhyGatewayCert"),
                     GatewayTls.Result.NameMismatch => L("RdpWhyGatewayName"),
                     GatewayTls.Result.Unreachable => L("RdpWhyGatewayDown"),
                     _ => message,
                 };
-                _fixBtn.Visible = probe == GatewayTls.Result.Untrusted;
+                _fixBtn.Visible = probe == GatewayTls.Result.Untrusted && _trustRefused is null or GatewayTls.Trust.Declined;
             }
             _status.Text = $"{L("RdpFailed")} · {message}";
+        }
+
+        /// <summary>
+        /// A user who trusts the server (its SHA-256 pinned, or certificate checks off) trusts its gateway too:
+        /// the gateway's self-signed certificate goes into this Windows user's trusted roots before the
+        /// connection - the control's tunnel (WinHTTP) looks only there. Windows asks once; nothing is asked
+        /// again until the certificate changes. A pin that differs: nothing goes in. Said no, or not possible:
+        /// the connection goes ahead and its failure line says why.
+        /// </summary>
+        private async Task TrustGatewayFirst()
+        {
+            if (Gateway() is not { } gw) { return; }
+            var pin = (_config.ServerCertSha256 ?? "").Replace(":", "", StringComparison.Ordinal).ToUpperInvariant();
+            if (!_config.IgnoreCertificateErrors && pin.Length == 0) { return; }
+            // the probe off the UI thread; the store (and Windows' question) on it, over this window
+            if (await Task.Run(() => GatewayTls.Check(gw.Host, gw.Port)) != GatewayTls.Result.Untrusted) { return; }
+            var cert = await Task.Run(() => GatewayTls.Fetch(gw.Host, gw.Port));
+            var t = cert is not null && pin.Length > 0 && GatewayTls.Sha256(cert) != pin
+                ? GatewayTls.Trust.PinMismatch
+                : GatewayTls.TrustSelfSigned(cert, gw.Host, gw.Port);
+            if (t != GatewayTls.Trust.Added) { _trustRefused = t; }
         }
 
         /// <summary>인증서 신뢰: the gateway's self-signed certificate into this Windows user's trusted roots
@@ -510,13 +534,14 @@ internal static class RdpWindow
             _fixBtn.Enabled = false;
             var cert = await Task.Run(() => GatewayTls.Fetch(gw.Host, gw.Port));
             // the store asks on this (UI) thread, over this window
-            var (ok, error) = GatewayTls.TrustSelfSigned(cert, gw.Host);
+            var t = GatewayTls.TrustSelfSigned(cert, gw.Host, gw.Port);
             _fixBtn.Enabled = true;
-            if (!ok)
+            if (t != GatewayTls.Trust.Added)
             {
-                _status.Text = $"{L("RdpFailed")} · {error ?? L("RdpTrustNotSelfSigned")}";
+                _status.Text = $"{L("RdpFailed")} · {GatewayTls.Why(t)}";
                 return;
             }
+            _trustRefused = null;
             _fixBtn.Visible = _code.Visible = false;
             _discReason = 0;
             ExitCode = 0;
