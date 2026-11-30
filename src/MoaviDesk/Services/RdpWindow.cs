@@ -186,6 +186,20 @@ internal static class RdpWindow
         short GetRedirectionState();
     }
 
+    /// <summary>The control's events (IMsTscAxEvents, a dispinterface): only OnDisconnected, for its reason
+    /// code - the Connected property alone does not say why a connection never came up.</summary>
+    [ComImport, Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+    public interface IMsTscAxEvents
+    {
+        [DispId(4)] void OnDisconnected(int discReason);
+    }
+
+    [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
+    public sealed class RdpEvents(Action<int> disconnected) : IMsTscAxEvents
+    {
+        public void OnDisconnected(int discReason) => disconnected(discReason);
+    }
+
     private sealed class RdpForm : WF.Form
     {
         private static readonly SD.Color Bar = SD.ColorTranslator.FromHtml("#111B30");
@@ -211,6 +225,10 @@ internal static class RdpWindow
         private dynamic? _rdp;
         private bool _wasConnected;
         private bool _closing;
+        private int _discReason;                            // OnDisconnected's code (0: none seen)
+        private WF.AxHost.ConnectionPointCookie? _events;
+        private readonly WF.Label _code;                    // the codes, small, after the message
+        private readonly WF.Button _fixBtn;                 // 인증서 신뢰 (an untrusted gateway certificate)
 
         public int ExitCode { get; private set; }
 
@@ -244,11 +262,19 @@ internal static class RdpWindow
                 Text = L("RdpConnecting"), ForeColor = Muted, AutoSize = true, Dock = WF.DockStyle.Left,
                 Font = UiFont(9f), Padding = new WF.Padding(0, 12, 0, 0)
             };
+            _code = new WF.Label
+            {
+                ForeColor = Ink, AutoSize = true, Dock = WF.DockStyle.Left, Visible = false,
+                Font = UiFont(8f), Padding = new WF.Padding(6, 13, 0, 0)
+            };
             var buttons = new WF.FlowLayoutPanel
             {
                 Dock = WF.DockStyle.Right, AutoSize = true, FlowDirection = WF.FlowDirection.LeftToRight,
                 WrapContents = false, BackColor = Bar, Padding = new WF.Padding(0, 5, 0, 0)
             };
+            _fixBtn = BarButton(L("RdpTrustCert"), (_, _) => TrustGateway(), Accent);
+            _fixBtn.Visible = false;
+            buttons.Controls.Add(_fixBtn);
             var devices = BarButton(L("RdpDevices"), (_, _) => { });
             devices.Click += (_, _) => ShowDevices(devices);
             buttons.Controls.Add(devices);
@@ -256,6 +282,7 @@ internal static class RdpWindow
             _fullBtn = BarButton(L("RdpFullScreen"), (_, _) => SetFull(!_isFull));
             buttons.Controls.Add(_fullBtn);
             buttons.Controls.Add(BarButton(L("RdpDisconnect"), (_, _) => Close(), Accent));
+            bar.Controls.Add(_code);
             bar.Controls.Add(_status);
             bar.Controls.Add(title);
             bar.Controls.Add(buttons);
@@ -296,6 +323,8 @@ internal static class RdpWindow
                 host.Dispose();
             }
             if (_rdp is null) { Fail(L("RdpNoControl")); return; }
+            try { _events = new WF.AxHost.ConnectionPointCookie((object)_rdp, new RdpEvents(r => _discReason = r), typeof(IMsTscAxEvents)); }
+            catch { /* no reason codes then, only the extended one */ }
             if (_pending is null) { Go(); return; }
             // the window is up and the control loaded: the .rdp follows when the engine answered
             var until = DateTime.UtcNow.AddSeconds(90);
@@ -424,18 +453,79 @@ internal static class RdpWindow
             {
                 _watch.Stop();
                 if (_wasConnected) { Close(); return; }
-                Fail(Reason());
+                ShowReason();
             }
         }
 
-        private string Reason()
+        /// <summary>The gateway's host and port from the .rdp (gatewayhostname:s:host[:port]), or null.</summary>
+        private (string Host, int Port)? Gateway()
         {
-            try
+            var g = S("gatewayhostname").Trim();
+            if (g.Length == 0) { return null; }
+            var i = g.LastIndexOf(':');
+            return i > 0 && !g.EndsWith(']') && int.TryParse(g[(i + 1)..], out var p) ? (g[..i], p) : (g, 443);
+        }
+
+        /// <summary>Why the connection never came up, in one short line with what to do, the codes small after it.
+        /// A gateway in the file is checked first: its TLS certificate (untrusted, wrong name) or no answer.</summary>
+        private async void ShowReason()
+        {
+            int disc = _discReason, ext = 0;
+            try { ext = (int)_rdp!.ExtendedDisconnectReason; } catch { }
+            string description = "";
+            try { description = (string)_rdp!.GetErrorDescription((uint)disc, (uint)ext); } catch { }
+            Fail(L("RdpFailed"));
+            _code.Text = disc != 0 || ext != 0 ? $"0x{disc:X}{(ext != 0 ? $" · {ext}" : "")}" : "";
+            _code.Visible = _code.Text.Length > 0;
+            if (description.Length > 0) { new WF.ToolTip().SetToolTip(_status, description); }
+
+            string message = disc switch
             {
-                int ext = (int)_rdp!.ExtendedDisconnectReason;
-                return ext != 0 ? $"{L("RdpFailed")} ({ext})" : L("RdpFailed");
+                0x108 => L("RdpWhyTimeout"),
+                0x104 or 0x204 or 0x904 => L("RdpWhyNetwork"),
+                0x807 => L("RdpWhyLogon"),
+                _ => L("RdpWhyRetry"),
+            };
+            if (Gateway() is { } gw)
+            {
+                var probe = await Task.Run(() => GatewayTls.Check(gw.Host, gw.Port));
+                if (_closing) { return; }
+                message = probe switch
+                {
+                    GatewayTls.Result.Untrusted => L("RdpWhyGatewayCert"),
+                    GatewayTls.Result.NameMismatch => L("RdpWhyGatewayName"),
+                    GatewayTls.Result.Unreachable => L("RdpWhyGatewayDown"),
+                    _ => message,
+                };
+                _fixBtn.Visible = probe == GatewayTls.Result.Untrusted;
             }
-            catch { return L("RdpFailed"); }
+            _status.Text = $"{L("RdpFailed")} · {message}";
+        }
+
+        /// <summary>인증서 신뢰: the gateway's self-signed certificate into this Windows user's trusted roots
+        /// (Windows asks to confirm, with its thumbprint), then the same connection again.</summary>
+        private async void TrustGateway()
+        {
+            if (Gateway() is not { } gw) { return; }
+            _fixBtn.Enabled = false;
+            var cert = await Task.Run(() => GatewayTls.Fetch(gw.Host, gw.Port));
+            // the store asks on this (UI) thread, over this window
+            var (ok, error) = GatewayTls.TrustSelfSigned(cert, gw.Host);
+            _fixBtn.Enabled = true;
+            if (!ok)
+            {
+                _status.Text = $"{L("RdpFailed")} · {error ?? L("RdpTrustNotSelfSigned")}";
+                return;
+            }
+            _fixBtn.Visible = _code.Visible = false;
+            _discReason = 0;
+            ExitCode = 0;
+            BackColor = SD.Color.Black;
+            if (_host is not null) { _host.Visible = true; }
+            _status.Text = L("RdpConnecting");
+            _status.ForeColor = Muted;
+            try { _rdp!.Connect(); _watch.Start(); }
+            catch (Exception ex) { Fail(ex.Message); }
         }
 
         private void FitSession()
@@ -537,6 +627,7 @@ internal static class RdpWindow
         {
             _closing = true;
             _watch.Stop();
+            try { _events?.Disconnect(); } catch { }
             try { if (_rdp is not null && (int)_rdp.Connected != 0) { _rdp.Disconnect(); } } catch { }
             base.OnFormClosing(e);
         }

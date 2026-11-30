@@ -137,6 +137,16 @@
   <data name="RdpConnected" xml:space="preserve"><value>연결됨</value></data>
   <data name="RdpFailed" xml:space="preserve"><value>연결하지 못했습니다</value></data>
   <data name="RdpNoControl" xml:space="preserve"><value>이 PC에 Windows 원격 데스크톱 구성 요소가 없습니다</value></data>
+  <data name="RdpTrustCert" xml:space="preserve"><value>인증서 신뢰</value></data>
+  <data name="RdpWhyTimeout" xml:space="preserve"><value>데스크톱이 응답하지 않습니다 — 잠시 뒤 다시 접속하세요</value></data>
+  <data name="RdpWhyNetwork" xml:space="preserve"><value>데스크톱에 닿지 않습니다 — 네트워크를 확인하세요</value></data>
+  <data name="RdpWhyLogon" xml:space="preserve"><value>로그인하지 못했습니다 — 다시 접속하세요</value></data>
+  <data name="RdpWhyRetry" xml:space="preserve"><value>다시 접속하세요</value></data>
+  <data name="RdpWhyGatewayCert" xml:space="preserve"><value>이 PC가 게이트웨이 인증서를 신뢰하지 않습니다 — 인증서 신뢰를 누르세요</value></data>
+  <data name="RdpWhyGatewayName" xml:space="preserve"><value>게이트웨이 인증서의 이름이 주소와 다릅니다 — 관리자에게 알리세요</value></data>
+  <data name="RdpWhyGatewayDown" xml:space="preserve"><value>게이트웨이에 닿지 않습니다 — 네트워크·방화벽(443)을 확인하세요</value></data>
+  <data name="RdpTrustNotSelfSigned" xml:space="preserve"><value>기관이 발급한 인증서입니다 — 관리자에게 알리세요</value></data>
+  <data name="RdpTrustDeclined" xml:space="preserve"><value>인증서를 신뢰하지 않았습니다</value></data>
   <data name="RdpCtrlAltDel" xml:space="preserve"><value>Ctrl+Alt+Del</value></data>
   <data name="RdpFullScreen" xml:space="preserve"><value>전체 화면</value></data>
   <data name="RdpDisconnect" xml:space="preserve"><value>연결 끊기</value></data>
