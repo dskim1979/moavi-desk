@@ -164,6 +164,7 @@ Open-source notices: LICENSE.md and 3rd-party-licenses.md in the install folder.
   <data name="RdpWhyRetry"><value>connect again</value></data>
   <data name="RdpWhyGatewayCert"><value>this PC does not trust the gateway certificate — press Trust certificate</value></data>
   <data name="RdpWhyGatewayName"><value>the gateway certificate's name does not match its address — tell your administrator</value></data>
+  <data name="RdpWhyGatewayPin"><value>the gateway certificate differs from the pinned server certificate — tell your administrator</value></data>
   <data name="RdpWhyGatewayDown"><value>the gateway cannot be reached — check the network and firewall (443)</value></data>
   <data name="RdpTrustNotSelfSigned"><value>the certificate is CA-issued — tell your administrator</value></data>
   <data name="RdpTrustDeclined"><value>the certificate was not trusted</value></data>
