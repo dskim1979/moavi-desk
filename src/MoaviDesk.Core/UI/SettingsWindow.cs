@@ -342,17 +342,21 @@ internal static class SettingsWindow
         var content = new ContentControl();
         var nav = new StackPanel { Spacing = 2 };
         var navButtons = new List<Button>();
+        // One page per section, made once: a section's controls keep their parent, so coming back to a
+        // section shows the same page (a new page around the same controls throws "already has a parent"
+        // the second time and closes the client).
+        var pages = sections.Select(sec => (Control)new StackPanel
+        {
+            Spacing = 14,
+            Children =
+            {
+                new TextBlock { Text = sec.Name, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = B(Text) },
+                sec.Body
+            }
+        }).ToArray();
         void Pick(int i)
         {
-            content.Content = new StackPanel
-            {
-                Spacing = 14,
-                Children =
-                {
-                    new TextBlock { Text = sections[i].Name, FontSize = 18, FontWeight = FontWeight.Bold, Foreground = B(Text) },
-                    sections[i].Body
-                }
-            };
+            content.Content = pages[i];
             for (var k = 0; k < navButtons.Count; k++)
             {
                 navButtons[k].Background = k == i ? B(Surface) : Brushes.Transparent;
