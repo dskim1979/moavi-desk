@@ -70,6 +70,7 @@ internal sealed class AndroidHost : Java.Lang.Object, Android.App.Application.IA
     {
         if (activity is not MainActivity) { return; }
         Main = activity;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => App.ShowFirstPage());   // started again after the last page closed
         foreach (var s in Elsewhere.Where(s => s.Left).ToList()) { Elsewhere.Remove(s); s.Ended(); }
     }
     public void OnActivitySaveInstanceState(Activity activity, Bundle outState) { }

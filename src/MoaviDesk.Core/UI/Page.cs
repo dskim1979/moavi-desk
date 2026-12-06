@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+using Avalonia.Controls.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
 namespace MoaviDesk.UI;
@@ -140,15 +142,28 @@ internal sealed class PageStack : Grid
         {
             if (TopLevel.GetTopLevel(this) is { } top)
             {
-                top.BackRequested += (_, e) =>
+                top.BackRequested -= OnBackRequested;      // a new activity attaches the same view again
+                top.BackRequested += OnBackRequested;
+                // Android draws the app under the status and navigation bars (edge to edge, forced from
+                // Android 15): keep the pages inside the safe area, or the bottom buttons hide behind them.
+                if (top.InsetsManager is { } insets)
                 {
-                    if (Top is not { } p) { return; }
-                    e.Handled = true;
-                    if (p.OnBack?.Invoke() != true) { p.Close(); }
-                };
+                    Margin = insets.SafeAreaPadding;
+                    insets.SafeAreaChanged -= OnSafeAreaChanged;
+                    insets.SafeAreaChanged += OnSafeAreaChanged;
+                }
             }
         };
     }
+
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (Top is not { } p) { return; }
+        e.Handled = true;
+        if (p.OnBack?.Invoke() != true) { p.Close(); }
+    }
+
+    private void OnSafeAreaChanged(object? sender, SafeAreaChangedArgs e) => Margin = e.SafeAreaPadding;
 
     internal void Push(Page page, bool dialog)
     {
