@@ -37,7 +37,7 @@ public sealed class App : Application
             stack.Empty += (_, _) => AndroidHost.Main?.Finish();
             Page.Stack = stack;
             single.MainView = stack;
-            LoginWindow.Create(config).Show();
+            ShowFirstPage(config);
 #if MOAVI_TEST
             // adb shell am start -n com.makussystems.moavidesk/com.makussystems.moavidesk.MainActivity --es moavi.test.rdp "host:port,user,password"
             Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
@@ -57,6 +57,17 @@ public sealed class App : Application
 #endif
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// The sign-in page. Closing the last page ends the activity but not the app's process, and the next
+    /// start gets a new activity over the same, now empty, view (a white screen): AndroidHost calls this
+    /// again when MOAVI Desk comes back with no page.
+    /// </summary>
+    internal static void ShowFirstPage(AppConfig? config = null)
+    {
+        if (Page.Stack is not { Top: null }) { return; }
+        LoginWindow.Create(config ?? AppConfigManager.Load()).Show();
     }
 }
 
